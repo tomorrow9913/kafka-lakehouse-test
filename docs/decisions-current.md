@@ -57,6 +57,18 @@
    - `iceberg-security-file`
 3. MinIO(S3 호환) 저장을 위해 s3a endpoint/path-style/credential을 커넥터에 명시한다.
 4. Connect 컨테이너에는 Iceberg 의존 JAR를 자동 보강한다.
+5. 고객 분리는 버킷 분리가 아니라 prefix 분리(P2)로 구현한다.
+   - bucket: `security-lake`
+   - warehouse root: `iceberg/warehouse/`
+   - tenant prefix: `customer_id=<CID>`
+6. Canonical 3개 토픽은 고객 prefix 하위 Bronze 3개 테이블로 매핑한다.
+   - `.../customer_id=<CID>/bronze/security_net/`
+   - `.../customer_id=<CID>/bronze/security_proc/`
+   - `.../customer_id=<CID>/bronze/security_file/`
+7. 파티션은 Iceberg partition spec으로만 관리한다.
+   - 디렉토리 파티셔닝(`h=...`, `node=...`) 금지
+   - Bronze 기본 partition: `days(event_time)`
+8. 초기 운영은 단일 writer 원칙을 유지한다.
 
 ## 7) 운영 실행 표준
 
@@ -71,6 +83,7 @@
    - [/Users/mqueue/Desktop/project/sentinel-lake/docs/architecture-final.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/architecture-final.md)
 2. ADR:
    - [/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0002-raw-to-canonical-avro-migration.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0002-raw-to-canonical-avro-migration.md)
+   - [/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0003-customer-aware-prefix-layout.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0003-customer-aware-prefix-layout.md)
 
 ## 9) 2026-03-04 Iceberg/MinIO 운영 이슈 해결 기록
 

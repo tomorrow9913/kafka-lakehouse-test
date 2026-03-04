@@ -72,3 +72,43 @@ Canonical payload must include:
   - `ksql/raw-to-canonical.sql`
   - `scripts/ksql/ksql-apply.sh`
 - Updated topic bootstrap to include raw, canonical, and single DLQ topic.
+
+## 8) Customer-aware Bronze Physical Layout (Final)
+
+### 8.1 Storage Standard
+- bucket: `security-lake`
+- warehouse root: `iceberg/warehouse/`
+- tenant prefix: `customer_id=<CID>`
+
+Final location root:
+- `security-lake/iceberg/warehouse/customer_id=<CID>/`
+
+### 8.2 Topic-to-Table Mapping
+- `security_net` -> `bronze.security_net` -> `.../customer_id=<CID>/bronze/security_net/`
+- `security_proc` -> `bronze.security_proc` -> `.../customer_id=<CID>/bronze/security_proc/`
+- `security_file` -> `bronze.security_file` -> `.../customer_id=<CID>/bronze/security_file/`
+
+### 8.3 Partition Policy
+- Do not use directory partition conventions such as `h=...` or `node=...`.
+- Partitioning is managed only by Iceberg partition spec.
+- Bronze default: `days(event_time)`.
+
+### 8.4 Governance
+- Access control boundary is tenant prefix (`customer_id=<CID>`).
+- Keep single-writer policy in early operation.
+- Evaluate per-customer bucket split only when strict audit/compliance requires it.
+
+### 8.5 Customer-aware Lakehouse Diagram
+```mermaid
+flowchart LR
+  A["Canonical Topics<br/>security_net/security_proc/security_file"] --> B["Iceberg Sink Writer"]
+  B --> C["Bucket: security-lake<br/>Root: iceberg/warehouse"]
+  C --> D["customer_id=CUST01/bronze/security_net"]
+  C --> E["customer_id=CUST01/bronze/security_proc"]
+  C --> F["customer_id=CUST01/bronze/security_file"]
+  C --> G["customer_id=CUST02/bronze/security_net"]
+  D --> H["Iceberg metadata + data"]
+  E --> H
+  F --> H
+  G --> H
+```

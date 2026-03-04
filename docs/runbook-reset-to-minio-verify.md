@@ -147,9 +147,9 @@ EOF"
 
 Iceberg Sink가 정상 동작하면 대체로 아래 경로 계열이 생성된다.
 
-- `iceberg/warehouse/bronze/security_proc/`
-- `iceberg/warehouse/bronze/security_net/`
-- `iceberg/warehouse/bronze/security_file/`
+- `iceberg/warehouse/customer_id=<CID>/bronze/security_proc/`
+- `iceberg/warehouse/customer_id=<CID>/bronze/security_net/`
+- `iceberg/warehouse/customer_id=<CID>/bronze/security_file/`
 
 각 테이블 폴더 아래에서 다음을 확인:
 - `metadata/` (Iceberg metadata json, manifest)

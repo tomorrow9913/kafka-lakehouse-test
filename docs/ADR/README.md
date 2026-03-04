@@ -25,6 +25,7 @@
 
 1. [ADR-0001: Canonical + Schema Registry + Storage-only Connect + Lakehouse Baseline](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0001-canonical-schema-registry-lakehouse-baseline.md)
 2. [ADR-0002: Raw JSON Ingest Kept, Canonical Avro Introduced via Validation Layer](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0002-raw-to-canonical-avro-migration.md)
+3. [ADR-0003: Customer-aware Prefix Layout for Iceberg Bronze](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0003-customer-aware-prefix-layout.md)
 
 ## Current Summary
 
