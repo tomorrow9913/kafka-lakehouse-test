@@ -1,0 +1,134 @@
+{
+  "type": "record",
+  "name": "SecurityNetEvent",
+  "namespace": "com.yamong.sentinel.canonical",
+  "fields": [
+    {
+      "name": "event_key",
+      "type": "string"
+    },
+    {
+      "name": "ingest_id",
+      "type": "string"
+    },
+    {
+      "name": "ingest_run_id",
+      "type": "string"
+    },
+    {
+      "name": "event_time",
+      "type": "long"
+    },
+    {
+      "name": "schema_version",
+      "type": "int"
+    },
+    {
+      "name": "raw_time",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "metadata",
+      "type": {
+        "type": "record",
+        "name": "NetMetadata",
+        "fields": [
+          { "name": "node", "type": "string" },
+          { "name": "namespace", "type": "string" },
+          { "name": "owner_kind", "type": "string" },
+          { "name": "owner_name", "type": "string" },
+          { "name": "pod", "type": "string" },
+          { "name": "pod_uid", "type": "string" },
+          { "name": "container", "type": "string" },
+          { "name": "container_id", "type": "string" }
+        ]
+      }
+    },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "NetPayload",
+        "fields": [
+          {
+            "name": "event",
+            "type": {
+              "type": "record",
+              "name": "NetEvent",
+              "fields": [
+                { "name": "event_name", "type": "string" },
+                { "name": "login_uid", "type": "long" },
+                { "name": "ppid", "type": "long" },
+                { "name": "pid", "type": "long" },
+                { "name": "tid", "type": "long" },
+                { "name": "uid", "type": "long" },
+                { "name": "gid", "type": "long" },
+                { "name": "start_time", "type": "long" },
+                { "name": "parent_start_time", "type": "long" },
+                { "name": "comm", "type": "string" },
+                { "name": "ret", "type": "long" }
+              ]
+            }
+          },
+          {
+            "name": "net",
+            "type": {
+              "type": "record",
+              "name": "NetDetails",
+              "fields": [
+                {
+                  "name": "sock_id",
+                  "type": "string"
+                },
+                {
+                  "name": "sock_start_time",
+                  "type": "long"
+                },
+                {
+                  "name": "address_family",
+                  "type": "int"
+                },
+                {
+                  "name": "proto",
+                  "type": "string"
+                },
+                {
+                  "name": "source",
+                  "type": {
+                    "type": "record",
+                    "name": "NetEndpointSource",
+                    "fields": [
+                      { "name": "ip", "type": "string" },
+                      { "name": "port", "type": "int" },
+                      { "name": "endpoint", "type": "string" }
+                    ]
+                  }
+                },
+                {
+                  "name": "destination",
+                  "type": {
+                    "type": "record",
+                    "name": "NetEndpointDestination",
+                    "fields": [
+                      { "name": "ip", "type": "string" },
+                      { "name": "port", "type": "int" },
+                      { "name": "endpoint", "type": "string" }
+                    ]
+                  }
+                },
+                {
+                  "name": "bytes",
+                  "type": "long"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

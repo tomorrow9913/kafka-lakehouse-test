@@ -1,0 +1,39 @@
+{
+  "name": "s3-bronze",
+  "connector.class": "io.confluent.connect.s3.S3SinkConnector",
+  "tasks.max": "2",
+  "topics": "security_proc,security_net,security_file",
+
+  "s3.bucket.name": "security-lake",
+  "s3.region": "us-east-1",
+  "s3.endpoint": "http://minio:9000",
+  "store.url": "http://minio:9000",
+  "s3.path.style.access.enabled": "true",
+  "aws.access.key.id": "admin",
+  "aws.secret.access.key": "password123",
+
+  "storage.class": "io.confluent.connect.s3.storage.S3Storage",
+  "format.class": "io.confluent.connect.s3.format.parquet.ParquetFormat",
+
+  "topics.dir": "bronze",
+
+  "partitioner.class": "io.confluent.connect.storage.partitioner.TimeBasedPartitioner",
+  "partition.duration.ms": "3600000",
+
+  "path.format": "y=YYYY/m=MM/d=dd/h=HH",
+  "locale": "en",
+  "timezone": "UTC",
+
+  "rotate.interval.ms": "60000",
+  "flush.size": "5000",
+
+  "schema.compatibility": "BACKWARD",
+  "value.converter": "io.confluent.connect.avro.AvroConverter",
+  "value.converter.schema.registry.url": "http://schema-registry:8081",
+
+  "errors.tolerance": "all",
+  "errors.deadletterqueue.topic.name": "_connect-dlq",
+  "errors.deadletterqueue.context.headers.enable": "true",
+  "errors.log.enable": "true",
+  "errors.log.include.messages": "true"
+}

@@ -1,0 +1,46 @@
+{
+  "ts": 1772374059485669094,
+  "time": "2026-03-01 14:07:39.485669094",
+  "metadata": {
+    "node": "k8s-master",
+    "namespace": "kube-system",
+    "owner_kind": "Node",
+    "owner_name": "k8s-master",
+    "pod": "kube-apiserver-k8s-master",
+    "pod_uid": "d8b8b244-3f2d-4ccc-82f2-57b6106f4d63",
+    "container": "kube-apiserver",
+    "container_id": "containerd://b4b35c74d5ad0771d5e033ccb77463eefad7a85392fe81d522c13684fdc8d964"
+  },
+  "payload": {
+    "event": {
+      "event_name": "tcp_recvmsg",
+      "login_uid": -1,
+      "ppid": 1606,
+      "pid": 1799,
+      "tid": 1849,
+      "uid": 0,
+      "gid": 0,
+      "start_time": 7807750144,
+      "parent_start_time": 7429534465,
+      "comm": "kube-apiserver",
+      "ret": 81
+    },
+    "net": {
+      "sock_id": 18446613876990812160,
+      "sock_start_time": 1,
+      "address_family": 2,
+      "proto": "TCP",
+      "source": {
+        "ip": "10.0.0.72",
+        "port": 46392,
+        "endpoint": "10.0.0.72:46392"
+      },
+      "destination": {
+        "ip": "192.168.74.129",
+        "port": 6443,
+        "endpoint": "192.168.74.129:6443"
+      },
+      "bytes": 81
+    }
+  }
+}

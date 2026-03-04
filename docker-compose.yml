@@ -1,0 +1,323 @@
+version: "3.9"
+
+networks:
+  lake_net:
+
+volumes:
+  minio_data:
+  kafka1_data:
+  kafka2_data:
+  kafka3_data:
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: password123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks: [lake_net]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks: [lake_net]
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 admin password123 &&
+      mc mb -p local/security-lake || true &&
+      mc ls local &&
+      echo 'minio-init done';
+      "
+    restart: "no"
+
+  kafka-1:
+    image: confluentinc/cp-kafka:7.7.1
+    hostname: kafka-1
+    container_name: kafka-1
+    ports:
+      - "19092:19092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+
+      KAFKA_LISTENERS: PLAINTEXT://kafka-1:9092,CONTROLLER://kafka-1:9093,EXTERNAL://0.0.0.0:19092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092,EXTERNAL://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      # Keep same cluster id across nodes
+      CLUSTER_ID: ${CLUSTER_ID}
+
+      # Storage
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      # Internal topics (connect will create, but we also create explicitly via kafka-init)
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - kafka1_data:/var/lib/kafka/data
+    networks: [lake_net]
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "kafka-topics --bootstrap-server kafka-1:9092 --list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  kafka-2:
+    image: confluentinc/cp-kafka:7.7.1
+    hostname: kafka-2
+    container_name: kafka-2
+    ports:
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 2
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+
+      KAFKA_LISTENERS: PLAINTEXT://kafka-2:9092,CONTROLLER://kafka-2:9093,EXTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      CLUSTER_ID: ${CLUSTER_ID}
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - kafka2_data:/var/lib/kafka/data
+    networks: [lake_net]
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "kafka-topics --bootstrap-server kafka-2:9092 --list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  kafka-3:
+    image: confluentinc/cp-kafka:7.7.1
+    hostname: kafka-3
+    container_name: kafka-3
+    ports:
+      - "39092:39092"
+    environment:
+      KAFKA_NODE_ID: 3
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+
+      KAFKA_LISTENERS: PLAINTEXT://kafka-3:9092,CONTROLLER://kafka-3:9093,EXTERNAL://0.0.0.0:39092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9092,EXTERNAL://localhost:39092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      CLUSTER_ID: ${CLUSTER_ID}
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - kafka3_data:/var/lib/kafka/data
+    networks: [lake_net]
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "kafka-topics --bootstrap-server kafka-3:9092 --list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # One-shot topic bootstrapper: makes PoC resets predictable
+  kafka-init:
+    image: confluentinc/cp-kafka:7.7.1
+    container_name: kafka-init
+    depends_on:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    networks: [lake_net]
+    volumes:
+      - ./scripts/ops/kafka-init.sh:/usr/local/bin/kafka-init.sh:ro
+    command: ["bash", "-lc", "bash /usr/local/bin/kafka-init.sh"]
+    restart: "no"
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.7.1
+    container_name: schema-registry
+    depends_on:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    ports:
+      - "8081:8081"
+    networks: [lake_net]
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka-1:9092,PLAINTEXT://kafka-2:9092,PLAINTEXT://kafka-3:9092
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/subjects"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  kafka-connect:
+    image: confluentinc/cp-kafka-connect:7.7.1
+    container_name: kafka-connect
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+    networks: [lake_net]
+    volumes:
+      - ./plugins:/opt/connect-plugins
+      - ./conf/iceberg-hadoop:/opt/iceberg-conf:ro
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+
+      # REST
+      CONNECT_REST_PORT: 8083
+      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+
+      # Worker group
+      CONNECT_GROUP_ID: connect-cluster
+
+      # Internal topics (we create them explicitly)
+      CONNECT_CONFIG_STORAGE_TOPIC: _connect-configs
+      CONNECT_OFFSET_STORAGE_TOPIC: _connect-offsets
+      CONNECT_STATUS_STORAGE_TOPIC: _connect-status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 3
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 3
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 3
+
+      # Converters
+      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      CONNECT_VALUE_CONVERTER: io.confluent.connect.avro.AvroConverter
+      CONNECT_VALUE_CONVERTER_SCHEMA_REGISTRY_URL: http://schema-registry:8081
+
+      # Plugins
+      CONNECT_PLUGIN_PATH: /usr/share/java,/usr/share/confluent-hub-components,/opt/connect-plugins
+
+      # Tuning for PoC stability
+      CONNECT_OFFSET_FLUSH_INTERVAL_MS: 10000
+      CONNECT_OFFSET_FLUSH_TIMEOUT_MS: 60000
+      AWS_ACCESS_KEY_ID: admin
+      AWS_SECRET_ACCESS_KEY: password123
+      AWS_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
+      HADOOP_CONF_DIR: /opt/iceberg-conf
+
+      JAVA_TOOL_OPTIONS: >-
+        -Dfs.s3a.endpoint=http://minio:9000
+        -Dfs.s3a.path.style.access=true
+        -Dfs.s3a.connection.ssl.enabled=false
+        -Dfs.s3a.access.key=admin
+        -Dfs.s3a.secret.key=password123
+        -Dfs.s3a.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider
+        -Dfs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+    command:
+      - bash
+      - -lc
+      - |
+        set -e
+        confluent-hub install --no-prompt confluentinc/kafka-connect-s3:10.5.8
+        # Prefer Confluent Hub package first.
+        confluent-hub install --no-prompt iceberg/iceberg-kafka-connect:latest || true
+        confluent-hub install --no-prompt tabular/iceberg-kafka-connect:latest || true
+        # Some Iceberg/Hadoop bundles miss transitive commons jars in this image.
+        # Add them explicitly to the global classpath location.
+        curl -fsSL -o /usr/share/java/commons-configuration2-2.10.1.jar https://repo1.maven.org/maven2/org/apache/commons/commons-configuration2/2.10.1/commons-configuration2-2.10.1.jar || true
+        curl -fsSL -o /usr/share/java/commons-text-1.11.0.jar https://repo1.maven.org/maven2/org/apache/commons/commons-text/1.11.0/commons-text-1.11.0.jar || true
+        curl -fsSL -o /usr/share/java/commons-lang3-3.14.0.jar https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.jar || true
+        curl -fsSL -o /usr/share/java/commons-beanutils-1.9.4.jar https://repo1.maven.org/maven2/commons-beanutils/commons-beanutils/1.9.4/commons-beanutils-1.9.4.jar || true
+        curl -fsSL -o /usr/share/java/hadoop-common-3.3.6.jar https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-common/3.3.6/hadoop-common-3.3.6.jar || true
+        curl -fsSL -o /usr/share/java/hadoop-auth-3.3.6.jar https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-auth/3.3.6/hadoop-auth-3.3.6.jar || true
+        curl -fsSL -o /usr/share/java/hadoop-aws-3.3.6.jar https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.3.6/hadoop-aws-3.3.6.jar || true
+        curl -fsSL -o /usr/share/java/aws-java-sdk-bundle-1.12.367.jar https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/1.12.367/aws-java-sdk-bundle-1.12.367.jar || true
+        # Ensure plugin classloader can resolve commons jars.
+        if [ -d /usr/share/confluent-hub-components/iceberg-iceberg-kafka-connect/lib ]; then
+          cp -f /usr/share/java/commons-configuration2-2.10.1.jar /usr/share/confluent-hub-components/iceberg-iceberg-kafka-connect/lib/ || true
+          cp -f /usr/share/java/commons-text-1.11.0.jar /usr/share/confluent-hub-components/iceberg-iceberg-kafka-connect/lib/ || true
+          cp -f /usr/share/java/commons-lang3-3.14.0.jar /usr/share/confluent-hub-components/iceberg-iceberg-kafka-connect/lib/ || true
+          cp -f /usr/share/java/commons-beanutils-1.9.4.jar /usr/share/confluent-hub-components/iceberg-iceberg-kafka-connect/lib/ || true
+          cp -f /usr/share/java/hadoop-common-3.3.6.jar /usr/share/confluent-hub-components/iceberg-iceberg-kafka-connect/lib/ || true
+          cp -f /usr/share/java/hadoop-auth-3.3.6.jar /usr/share/confluent-hub-components/iceberg-iceberg-kafka-connect/lib/ || true
+          cp -f /usr/share/java/hadoop-aws-3.3.6.jar /usr/share/confluent-hub-components/iceberg-iceberg-kafka-connect/lib/ || true
+          cp -f /usr/share/java/aws-java-sdk-bundle-1.12.367.jar /usr/share/confluent-hub-components/iceberg-iceberg-kafka-connect/lib/ || true
+        fi
+        # Fallback: if a local zip exists under ./plugins, install it.
+        if ls /opt/connect-plugins/*iceberg*kafka*connect*runtime*.zip >/dev/null 2>&1; then
+          for z in /opt/connect-plugins/*iceberg*kafka*connect*runtime*.zip; do
+            confluent-hub install --no-prompt "$$z"
+          done
+        else
+          echo "No local Iceberg connector zip found in /opt/connect-plugins"
+        fi
+        /etc/confluent/docker/run
+
+  ksqldb-server:
+    image: confluentinc/cp-ksqldb-server:7.7.1
+    container_name: ksqldb-server
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      schema-registry:
+        condition: service_healthy
+    ports:
+      - "8088:8088"
+    networks: [lake_net]
+    environment:
+      KSQL_BOOTSTRAP_SERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      KSQL_LISTENERS: http://0.0.0.0:8088
+      KSQL_KSQL_SERVICE_ID: sentinel_lake_ksql_
+      KSQL_KSQL_SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      KSQL_KSQL_LOGGING_PROCESSING_TOPIC_REPLICATION_FACTOR: 3
+      KSQL_KSQL_LOGGING_PROCESSING_TOPIC_AUTO_CREATE: "true"
+      KSQL_KSQL_STREAMS_REPLICATION_FACTOR: 3
+      KSQL_KSQL_INTERNAL_TOPIC_REPLICAS: 3
+      KSQL_KSQL_STREAMS_NUM_STANDBY_REPLICAS: 1
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    depends_on:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+      - schema-registry
+      - kafka-connect
+      - ksqldb-server
+    ports:
+      - "8080:8080"
+    networks: [lake_net]
+    environment:
+      DYNAMIC_CONFIG_ENABLED: "true"
+      KAFKA_CLUSTERS_0_NAME: sentinel-lake
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      KAFKA_CLUSTERS_0_SCHEMAREGISTRY: http://schema-registry:8081
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: main-connect
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://kafka-connect:8083
+      KAFKA_CLUSTERS_0_KSQLDBSERVER: http://ksqldb-server:8088

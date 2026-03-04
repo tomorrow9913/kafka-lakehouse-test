@@ -1,0 +1,138 @@
+{
+  "type": "record",
+  "name": "SecurityFileEvent",
+  "namespace": "com.yamong.sentinel.canonical",
+  "fields": [
+    {
+      "name": "event_key",
+      "type": "string"
+    },
+    {
+      "name": "ingest_id",
+      "type": "string"
+    },
+    {
+      "name": "ingest_run_id",
+      "type": "string"
+    },
+    {
+      "name": "event_time",
+      "type": "long"
+    },
+    {
+      "name": "schema_version",
+      "type": "int"
+    },
+    {
+      "name": "raw_time",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "metadata",
+      "type": {
+        "type": "record",
+        "name": "FileMetadata",
+        "fields": [
+          { "name": "node", "type": "string" },
+          { "name": "namespace", "type": "string" },
+          { "name": "owner_kind", "type": "string" },
+          { "name": "owner_name", "type": "string" },
+          { "name": "pod", "type": "string" },
+          { "name": "pod_uid", "type": "string" },
+          { "name": "container", "type": "string" },
+          { "name": "container_id", "type": "string" }
+        ]
+      }
+    },
+    {
+      "name": "payload",
+      "type": {
+        "type": "record",
+        "name": "FilePayload",
+        "fields": [
+          {
+            "name": "event",
+            "type": {
+              "type": "record",
+              "name": "FileEvent",
+              "fields": [
+                { "name": "event_name", "type": "string" },
+                { "name": "login_uid", "type": "long" },
+                { "name": "ppid", "type": "long" },
+                { "name": "pid", "type": "long" },
+                { "name": "tid", "type": "long" },
+                { "name": "uid", "type": "long" },
+                { "name": "gid", "type": "long" },
+                { "name": "start_time", "type": "long" },
+                { "name": "parent_start_time", "type": "long" },
+                { "name": "comm", "type": "string" },
+                { "name": "ret", "type": "long" }
+              ]
+            }
+          },
+          {
+            "name": "file",
+            "type": {
+              "type": "record",
+              "name": "FileDetails",
+              "fields": [
+                {
+                  "name": "path",
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "name",
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "extension",
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "size",
+                  "type": [
+                    "null",
+                    "long"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "inode",
+                  "type": [
+                    "null",
+                    "long"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "mode",
+                  "type": [
+                    "null",
+                    "int"
+                  ],
+                  "default": null
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
