@@ -36,13 +36,15 @@ services:
       minio:
         condition: service_healthy
     networks: [lake_net]
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 admin password123 &&
-      mc mb -p local/security-lake || true &&
-      mc ls local &&
-      echo 'minio-init done';
-      "
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: admin
+      MINIO_SECRET_KEY: password123
+      MINIO_BUCKET: security-lake
+      MINIO_CUSTOMERS: CUST01
+    volumes:
+      - ./scripts/ops/minio-init.sh:/usr/local/bin/minio-init.sh:ro
+    entrypoint: ["bash", "-lc", "bash /usr/local/bin/minio-init.sh"]
     restart: "no"
 
   kafka-1:

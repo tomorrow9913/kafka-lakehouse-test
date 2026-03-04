@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WITH_RESET="false"
 SKIP_ICEBERG="false"
+CUSTOMER_ID="${CUSTOMER_ID:-CUST01}"
 
 usage() {
   cat <<'EOF'
@@ -86,7 +87,7 @@ assert_topic_has_message() {
 check_iceberg_path() {
   local table="$1"
   docker compose exec -T minio sh -lc \
-    "find /data/security-lake/iceberg/warehouse/bronze.db/${table} -type f | head -n 1" >/tmp/"${table}".path
+    "find /data/security-lake/iceberg/warehouse/customer_id=${CUSTOMER_ID}/bronze/${table} -type f | head -n 1" >/tmp/"${table}".path
   if [[ ! -s /tmp/"${table}".path ]]; then
     echo "[fail] no iceberg files found for ${table}"
     exit 1

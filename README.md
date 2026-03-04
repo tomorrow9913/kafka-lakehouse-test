@@ -153,6 +153,7 @@ flowchart TD
 - Iceberg warehouse root: `iceberg/warehouse/`
 - 고객 분리 prefix: `customer_id=<CID>`
 - 계층 경로: `customer_id=<CID>/bronze/<table>/`
+- 기본 초기 고객 목록: `MINIO_CUSTOMERS=CUST01` (docker-compose `minio-init` 환경변수)
 
 예시 레이아웃:
 

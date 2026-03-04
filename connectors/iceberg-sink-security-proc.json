@@ -6,7 +6,7 @@
   "iceberg.tables": "bronze.security_proc",
   "iceberg.control.topic": "_iceberg-control",
   "iceberg.catalog.type": "hadoop",
-  "iceberg.catalog.warehouse": "s3a://security-lake/iceberg/warehouse",
+  "iceberg.catalog.warehouse": "s3a://security-lake/iceberg/warehouse/customer_id=CUST01",
   "iceberg.catalog.client.region": "us-east-1",
   "key.converter": "org.apache.kafka.connect.storage.StringConverter",
   "value.converter": "io.confluent.connect.avro.AvroConverter",

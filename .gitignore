@@ -1,3 +1,4 @@
 .env
 .tmp-iceberg-build/
 .DS_Store
+.venv/
