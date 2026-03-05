@@ -139,6 +139,7 @@ flowchart TD
 
 - Kafka UI: `http://localhost:8080`
 - MinIO Console: `http://localhost:9001` (`admin` / `password123`)
+- ClickHouse HTTP: `http://localhost:8123`
 
 참고:
 
@@ -218,3 +219,39 @@ docker run --rm --entrypoint /bin/sh --network sentinel-lake_lake_net minio/mc -
 - ADR 인덱스: `docs/ADR/README.md`
 - 리셋~검증 런북: `docs/runbook-reset-to-minio-verify.md`
 - Iceberg 플러그인 설치: `docs/iceberg-connect-install.md`
+
+## 10. ClickHouse (Avro direct)
+
+ClickHouse는 Canonical Avro 토픽(`security_net/security_proc/security_file`)을 Kafka Engine(`AvroConfluent`)으로 직접 소비합니다.
+
+실행 순서:
+
+```bash
+cd /Users/mqueue/Desktop/project/sentinel-lake
+docker compose up -d clickhouse
+bash ./scripts/clickhouse/clickhouse-apply.sh
+bash ./scripts/verify/clickhouse-verify.sh
+```
+
+외부 접속 계정(로컬 개발용):
+
+- user: `sentinel`
+- password: `password123`
+- native: `localhost:9009`
+- http: `localhost:8123`
+
+예시:
+
+```bash
+clickhouse-client --host localhost --port 9009 --user sentinel --password password123 --query "SELECT 1"
+curl -s "http://localhost:8123/?user=sentinel&password=password123&query=SELECT%201"
+```
+
+DDL 위치:
+
+- `clickhouse/sql/security_kafka_serving.sql`
+
+운영 원칙:
+
+- ClickHouse는 서빙/통계 용도(짧은 TTL)
+- 정본/감사/재처리는 Iceberg 경로 유지
