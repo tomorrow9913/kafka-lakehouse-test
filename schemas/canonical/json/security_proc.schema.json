@@ -1,0 +1,96 @@
+{
+  "$id": "com.yamong.sentinel.security_proc",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SecurityProcEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ts",
+    "time",
+    "metadata",
+    "payload"
+  ],
+  "properties": {
+    "ts": { "type": "integer" },
+    "time": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{1,9}$"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node",
+        "namespace",
+        "owner_kind",
+        "owner_name",
+        "pod",
+        "pod_uid",
+        "container",
+        "container_id"
+      ],
+      "properties": {
+        "node": { "type": "string" },
+        "namespace": { "type": "string" },
+        "owner_kind": { "type": "string" },
+        "owner_name": { "type": "string" },
+        "pod": { "type": "string" },
+        "pod_uid": { "type": "string" },
+        "container": { "type": "string" },
+        "container_id": { "type": "string" }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "proc"
+      ],
+      "properties": {
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "event_name",
+            "login_uid",
+            "ppid",
+            "pid",
+            "tid",
+            "uid",
+            "gid",
+            "start_time",
+            "parent_start_time",
+            "comm",
+            "ret"
+          ],
+          "properties": {
+            "event_name": { "type": "string" },
+            "login_uid": { "type": "integer" },
+            "ppid": { "type": "integer" },
+            "pid": { "type": "integer" },
+            "tid": { "type": "integer" },
+            "uid": { "type": "integer" },
+            "gid": { "type": "integer" },
+            "start_time": { "type": "integer" },
+            "parent_start_time": { "type": "integer" },
+            "comm": { "type": "string" },
+            "ret": { "type": "integer" }
+          }
+        },
+        "proc": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "child_pid",
+            "child_start_time"
+          ],
+          "properties": {
+            "child_pid": { "type": "integer" },
+            "child_start_time": { "type": "integer" }
+          }
+        }
+      }
+    }
+  }
+}

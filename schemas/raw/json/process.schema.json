@@ -20,16 +20,9 @@
     },
     "metadata": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "required": [
-        "node",
-        "namespace",
-        "owner_kind",
-        "owner_name",
-        "pod",
-        "pod_uid",
-        "container",
-        "container_id"
+        "node"
       ],
       "properties": {
         "node": {
@@ -79,7 +72,6 @@
             "gid",
             "start_time",
             "parent_start_time",
-            "comm",
             "ret"
           ],
           "properties": {
@@ -120,17 +112,29 @@
         },
         "proc": {
           "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "child_pid",
-            "child_start_time"
-          ],
+          "additionalProperties": true,
+          "required": [],
           "properties": {
             "child_pid": {
               "type": "integer"
             },
             "child_start_time": {
               "type": "integer"
+            },
+            "parent_is_kernel": {
+              "type": "boolean"
+            },
+            "cmdline": {
+              "type": "string"
+            },
+            "exe": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
             }
           }
         }

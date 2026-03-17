@@ -1,0 +1,104 @@
+{
+  "$id": "com.yamong.sentinel.security_file",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SecurityFileEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ts",
+    "time",
+    "metadata",
+    "payload"
+  ],
+  "properties": {
+    "ts": { "type": "integer" },
+    "time": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{1,9}$"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node",
+        "namespace",
+        "owner_kind",
+        "owner_name",
+        "pod",
+        "pod_uid",
+        "container",
+        "container_id"
+      ],
+      "properties": {
+        "node": { "type": "string" },
+        "namespace": { "type": "string" },
+        "owner_kind": { "type": "string" },
+        "owner_name": { "type": "string" },
+        "pod": { "type": "string" },
+        "pod_uid": { "type": "string" },
+        "container": { "type": "string" },
+        "container_id": { "type": "string" }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "file"
+      ],
+      "properties": {
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "event_name",
+            "login_uid",
+            "ppid",
+            "pid",
+            "tid",
+            "uid",
+            "gid",
+            "start_time",
+            "parent_start_time",
+            "comm",
+            "ret"
+          ],
+          "properties": {
+            "event_name": { "type": "string" },
+            "login_uid": { "type": "integer" },
+            "ppid": { "type": "integer" },
+            "pid": { "type": "integer" },
+            "tid": { "type": "integer" },
+            "uid": { "type": "integer" },
+            "gid": { "type": "integer" },
+            "start_time": { "type": "integer" },
+            "parent_start_time": { "type": "integer" },
+            "comm": { "type": "string" },
+            "ret": { "type": "integer" }
+          }
+        },
+        "file": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "name",
+            "extension",
+            "size",
+            "inode",
+            "mode"
+          ],
+          "properties": {
+            "path": { "type": "string" },
+            "name": { "type": "string" },
+            "extension": { "type": "string" },
+            "size": { "type": "integer" },
+            "inode": { "type": "integer" },
+            "mode": { "type": "integer" }
+          }
+        }
+      }
+    }
+  }
+}

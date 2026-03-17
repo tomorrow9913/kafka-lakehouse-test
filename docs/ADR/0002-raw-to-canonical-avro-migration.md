@@ -1,7 +1,7 @@
 # ADR-0002: Raw JSON Ingest Kept, Canonical Avro Introduced via Validation Layer
 
 - Date: 2026-03-04
-- Status: Accepted
+- Status: Superseded
 - Deciders: Sentinel Lake team
 - Supersedes:
   - [/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0001-canonical-schema-registry-lakehouse-baseline.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0001-canonical-schema-registry-lakehouse-baseline.md)
@@ -13,6 +13,8 @@
 Current producers are already deployed and publish JSON to existing `test-*` topics.  
 Immediate migration to registry-wire-format producer publishing is not feasible across all environments.  
 Consumers are real-time and require zero-downtime migration.
+
+This ADR captured the initial migration baseline before producer-direct canonical became the preferred steady-state architecture.
 
 ## Decision
 
@@ -49,9 +51,9 @@ Repository-level changes:
 2. S3 sink connector topics changed to canonical topics and Avro converter.
 3. Kafka bootstrap topics now include raw/canonical and single DLQ topic.
 4. Avro schemas added:
-   - `schemas/avro/security_proc.avsc`
-   - `schemas/avro/security_net.avsc`
-   - `schemas/avro/security_file.avsc`
+   - `schemas/canonical/avro/security_proc.avsc`
+   - `schemas/canonical/avro/security_net.avsc`
+   - `schemas/canonical/avro/security_file.avsc`
 5. Registry registration script added:
    - `scripts/schema/schema-register-avro.sh`
 6. Iceberg Sink connector configs added (topic-wise split):
@@ -63,3 +65,7 @@ Repository-level changes:
    - `scripts/ksql/ksql-apply.sh`
 8. `ingest_id` policy changed from random UUID to deterministic source metadata:
    - `raw_topic:partition:offset`
+
+## Superseded By
+
+- [/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0004-producer-direct-canonical-and-external-bridge.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0004-producer-direct-canonical-and-external-bridge.md)

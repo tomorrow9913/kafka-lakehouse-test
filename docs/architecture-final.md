@@ -1,114 +1,127 @@
-# Yamong Sentinel Lake Data Architecture (Final Migration Baseline)
+# Sentinel Lake Architecture Baseline
 
-## 1) Background and Direction Shift
-- Existing producers already publish JSON to `test-*` topics and cannot switch to schema-contract messages in one release.
-- Existing consumers are real-time and must be migrated without downtime.
-- Long-term stable lake ingestion requires schema-contract events.
-- Final direction: keep current raw stream, add ksqlDB validation/shape-conversion, then move to canonical Avro stream.
+## 1) Direction
 
-## 2) Final Target
-- Canonical system of record: `security_proc`, `security_net`, `security_file`
-- Contract: Avro + Schema Registry (TopicNameStrategy)
-- Connect responsibility: storage-only (Iceberg Sink direct commit)
-- DLQ split:
-  - Validation DLQ: `security_validation_dlq` (raw -> canonical conversion/contract failures)
-  - Connect DLQ: `_connect-dlq` (storage/serialization/commit failures only)
+Sentinel Lake keeps one canonical-centered downstream architecture and allows two ingress modes.
 
-## 3) Transition Architecture
+- Current/transitional ingress:
+  - `raw -> validate/transform -> canonical`
+- Target ingress:
+  - `producer -> canonical`
+
+The downstream contract does not change across these modes.
+
+## 2) Stable Internal Boundary
+
+Canonical topics are the internal system of record:
+
+- `security_proc`
+- `security_net`
+- `security_file`
+
+Iceberg sink, Python consumers, and future detection/analytics services should consume canonical topics rather than raw topics.
+
+## 3) Current Transitional Shape
+
+Current producers may still publish plain JSON to raw topics such as:
+
+- `test-process-events`
+- `test-network-events`
+- `test-file-events`
+
+These raw topics are not the long-term platform contract. They are compatibility ingress used during development, migration, replay, and verification.
+
+Repository-supported transform paths include:
+
+- ksqlDB raw-to-canonical path
+- Python raw validation and canonical republish path
+
+## 4) Target Shape
+
+The preferred steady-state production shape is:
+
+- producer applies the canonical Kafka schema before publish
+- producer publishes directly to canonical topics
+- downstream systems read those same canonical topics
+
+This removes unnecessary lag points and keeps storage and realtime consumers on the same event contract.
+
+## 5) Architecture Diagram
+
 ```mermaid
 flowchart LR
-  A["Existing Producers<br/>JSON raw publish"] --> R["Raw Topics<br/>test-process-events / test-network-events / test-file-events"]
-  R --> V["ksqlDB Validation + Transform Layer<br/>shape checks + event_key/ids + Avro serialization"]
-  V -->|contract pass| C["Canonical Topics<br/>security_proc / security_net / security_file"]
-  V -->|contract/validation fail| VDLQ["security_validation_dlq"]
-  C --> K["Kafka Connect Iceberg Sink (storage-only)<br/>AvroConverter + SR"]
+  A["Current producers / external source"] --> R["Raw Topics<br/>test-process-events / test-network-events / test-file-events"]
+  R --> T["Validation + Transform<br/>ksqlDB or Python bridge"]
+  P["Future producers"] --> C["Canonical Topics<br/>security_proc / security_net / security_file"]
+  T -->|valid| C
+  T -->|invalid| VDLQ["security_validation_dlq"]
+  C --> K["Kafka Connect Iceberg Sink<br/>storage-only"]
+  C --> X["Python consumers / detection / analytics"]
   K -->|storage failures only| CDLQ["_connect-dlq"]
-  K --> B["Bronze Parquet/Iceberg"]
-  B --> S["Silver (semantic refine)"]
+  K --> B["Bronze Iceberg Tables"]
+  B --> S["Silver / downstream analytics"]
 ```
 
-## 4) Phase Plan
+## 6) Wire Contract Policy
 
-### Phase 1: Canonical Contract
-1. Define Avro schema per canonical topic.
-2. Register schemas in Schema Registry.
-3. Set compatibility to `BACKWARD`.
-4. Deploy validation-transform component that reads raw JSON and writes canonical Avro.
+- Canonical meaning model is single-source.
+- Operationally, use one canonical wire format per environment at a time.
+- Current default recommendation is `Avro + Schema Registry`.
+- JSON Schema serialization may still be tested or evaluated as an alternate serializer for the same canonical meaning model.
 
-### Phase 2: Connect Storage Path
-1. Configure Connect to consume canonical topics only.
-2. Use `AvroConverter` + Schema Registry.
-3. Keep Connect DLQ strictly for storage failures.
+This means:
 
-### Phase 3: Lakehouse Hardening
-1. Bronze Iceberg table management and compaction operations.
-2. Silver quality/business rule layer.
-3. Consumer cutover from raw to canonical path (shadow -> parallel -> cutover).
+- there should not be two competing canonical definitions
+- there may be more than one serializer implementation for testing or future choice
 
-## 5) Fixed Canonical Fields
-Canonical payload must include:
-- `event_key` (idempotency key)
-- `ingest_id` (deterministic: `raw_topic:partition:offset`)
+## 7) Raw Schema Policy
+
+Raw producers may still emit plain JSON without registry enforcement.
+
+Repository raw JSON schema files should be treated as:
+
+- transformer input validation references
+- fixture/documentation assets
+- regression-test assets
+
+They should not be described as the producer wire contract.
+
+## 8) Canonical Field Policy
+
+Canonical payload must preserve the stable fields needed by downstream systems, including:
+
+- `event_key`
+- `ingest_id`
 - `ingest_run_id`
-- `event_time` (long)
-- `schema_version` (int)
-- domain `payload` (record)
+- `event_time`
+- `schema_version`
+- domain `payload`
 
-## 6) Operational Notes
-- Raw topics remain temporary source-of-ingest during migration.
-- Canonical topics are source-of-truth for storage and downstream analytical contracts.
-- `sock_id` in net canonical schema is stored as `string` to avoid unsigned 64-bit overflow issues in Avro `long`.
-- `event_key` uses `ts,node,pod_uid,container_id,event_name,pid,tid,start_time` to reduce collisions.
+Operational notes:
 
-## 7) Repository Status
-- Added canonical Avro schemas:
-  - `schemas/avro/security_proc.avsc`
-  - `schemas/avro/security_net.avsc`
-  - `schemas/avro/security_file.avsc`
-- Added schema registration script:
-  - `scripts/schema/schema-register-avro.sh`
-- Added Iceberg Sink connector configs for canonical topics.
-- Added ksqlDB transformation SQL and apply script:
-  - `ksql/raw-to-canonical.sql`
-  - `scripts/ksql/ksql-apply.sh`
-- Updated topic bootstrap to include raw, canonical, and single DLQ topic.
+- `ingest_id` remains deterministic source metadata
+- `event_key` remains deterministic
+- large values such as `sock_id` may use `string` representation when needed for serializer compatibility
 
-## 8) Customer-aware Bronze Physical Layout (Final)
+## 9) Storage Policy
 
-### 8.1 Storage Standard
-- bucket: `security-lake`
-- warehouse root: `iceberg/warehouse/`
-- tenant prefix: `customer_id=<CID>`
+- Kafka Connect remains storage-only.
+- Iceberg sink consumes canonical topics only.
+- Customer-aware layout uses prefix separation under:
+  - `security-lake/iceberg/warehouse/customer_id=<CID>/`
+- Bronze tables remain topic-aligned:
+  - `security_proc`
+  - `security_net`
+  - `security_file`
 
-Final location root:
-- `security-lake/iceberg/warehouse/customer_id=<CID>/`
+## 10) Repository Status
 
-### 8.2 Topic-to-Table Mapping
-- `security_net` -> `bronze.security_net` -> `.../customer_id=<CID>/bronze/security_net/`
-- `security_proc` -> `bronze.security_proc` -> `.../customer_id=<CID>/bronze/security_proc/`
-- `security_file` -> `bronze.security_file` -> `.../customer_id=<CID>/bronze/security_file/`
+Current repository assets cover both current and target paths:
 
-### 8.3 Partition Policy
-- Do not use directory partition conventions such as `h=...` or `node=...`.
-- Partitioning is managed only by Iceberg partition spec.
-- Bronze default: `days(event_time)`.
+- canonical schemas and registry scripts
+- Iceberg sink connector configs
+- ksqlDB raw-to-canonical artifacts
+- Python bridge and validation scripts
+- direct-canonical verification flow
 
-### 8.4 Governance
-- Access control boundary is tenant prefix (`customer_id=<CID>`).
-- Keep single-writer policy in early operation.
-- Evaluate per-customer bucket split only when strict audit/compliance requires it.
-
-### 8.5 Customer-aware Lakehouse Diagram
-```mermaid
-flowchart LR
-  A["Canonical Topics<br/>security_net/security_proc/security_file"] --> B["Iceberg Sink Writer"]
-  B --> C["Bucket: security-lake<br/>Root: iceberg/warehouse"]
-  C --> D["customer_id=CUST01/bronze/security_net"]
-  C --> E["customer_id=CUST01/bronze/security_proc"]
-  C --> F["customer_id=CUST01/bronze/security_file"]
-  C --> G["customer_id=CUST02/bronze/security_net"]
-  D --> H["Iceberg metadata + data"]
-  E --> H
-  F --> H
-  G --> H
-```
+The preferred direction is still to reduce reliance on the raw transformation path over time without changing downstream consumers.
