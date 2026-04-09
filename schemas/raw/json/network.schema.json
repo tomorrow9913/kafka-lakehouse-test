@@ -20,16 +20,9 @@
     },
     "metadata": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "required": [
-        "node",
-        "namespace",
-        "owner_kind",
-        "owner_name",
-        "pod",
-        "pod_uid",
-        "container",
-        "container_id"
+        "node"
       ],
       "properties": {
         "node": {
@@ -79,7 +72,6 @@
             "gid",
             "start_time",
             "parent_start_time",
-            "comm",
             "ret"
           ],
           "properties": {
@@ -120,15 +112,11 @@
         },
         "net": {
           "type": "object",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "required": [
             "sock_id",
             "sock_start_time",
-            "address_family",
-            "proto",
-            "source",
-            "destination",
-            "bytes"
+            "address_family"
           ],
           "properties": {
             "sock_id": {
@@ -146,11 +134,7 @@
             "source": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "ip",
-                "port",
-                "endpoint"
-              ],
+              "required": [],
               "properties": {
                 "ip": {
                   "type": "string"
@@ -166,11 +150,7 @@
             "destination": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "ip",
-                "port",
-                "endpoint"
-              ],
+              "required": [],
               "properties": {
                 "ip": {
                   "type": "string"

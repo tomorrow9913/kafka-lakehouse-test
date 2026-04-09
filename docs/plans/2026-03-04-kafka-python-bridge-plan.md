@@ -177,7 +177,7 @@ Expected: no output.
 ### Task 5: (Optional) Prepare requirements file
 
 **Files:**
-- Add: `scripts/python/requirements.txt`
+- Add: `pyproject.toml` / `uv.lock`
 
 **Step 1: Pin dependency**
 
@@ -187,6 +187,7 @@ confluent-kafka>=2.3.0
 
 **Step 2: Install locally**
 
-Run: `python -m pip install -r scripts/python/requirements.txt`
+Run: `uv add confluent-kafka`
+Run: `uv run python scripts/python/kafka_bridge.py`
 
 Expected: install succeeds.

@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 CUSTOMER_ID="${CUSTOMER_ID:-CUST01}"
-WAREHOUSE_BASE="s3a://security-lake/iceberg/warehouse"
+WAREHOUSE_BASE="s3a://security-lake"
 
 apply_with_customer_warehouse() {
   local connector_name="$1"

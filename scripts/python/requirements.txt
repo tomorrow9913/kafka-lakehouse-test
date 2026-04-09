@@ -1,1 +1,2 @@
-confluent-kafka>=2.3.0
+This project uses uv-managed dependencies from pyproject.toml.
+Use `uv add ...` to modify dependencies and `uv run ...` to execute scripts.

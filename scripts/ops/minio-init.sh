@@ -17,10 +17,10 @@ trap 'rm -f "${tmp_marker}"' EXIT
 
 for cid in ${MINIO_CUSTOMERS//,/ }; do
   for table in security_net security_proc security_file; do
-    target="local/${MINIO_BUCKET}/iceberg/warehouse/customer_id=${cid}/bronze/${table}/.init"
+    target="local/${MINIO_BUCKET}/customer_id=${cid}/bronze/${table}/.init"
     mc cp "${tmp_marker}" "${target}" >/dev/null
   done
 done
 
-mc ls "local/${MINIO_BUCKET}/iceberg/warehouse/" || true
+mc ls "local/${MINIO_BUCKET}/" || true
 echo "minio-init done (customers: ${MINIO_CUSTOMERS})"

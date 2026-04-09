@@ -1,0 +1,37 @@
+{
+  "ts": 1772500000000000000,
+  "time": "2026-03-03 10:00:00.000000000",
+  "metadata": {
+    "node": "k8s-worker2",
+    "namespace": "default",
+    "owner_kind": "Pod",
+    "owner_name": "file-pod",
+    "pod": "file-pod",
+    "pod_uid": "a1b2c3d4-0258-4200-8711-bd2cbe576ca8",
+    "container": "file-pod",
+    "container_id": "containerd://083ddd09947b884538788cf94da222fa3f6f0fb67ff7a2675e8d0b5063f5dfaa"
+  },
+  "payload": {
+    "event": {
+      "event_name": "file_open",
+      "login_uid": -1,
+      "ppid": 2000,
+      "pid": 2001,
+      "tid": 2001,
+      "uid": 0,
+      "gid": 0,
+      "start_time": 11111,
+      "parent_start_time": 22222,
+      "comm": "cat",
+      "ret": 0
+    },
+    "file": {
+      "path": "/tmp/a.log",
+      "name": "a.log",
+      "extension": "log",
+      "size": 12,
+      "inode": 1234,
+      "mode": 420
+    }
+  }
+}

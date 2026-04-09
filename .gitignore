@@ -3,3 +3,8 @@
 .DS_Store
 .venv/
 clickhouse_data/
+.pycache/
+__pycache__/
+*.pyc
+.go-*cache/
+.omx

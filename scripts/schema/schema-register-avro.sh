@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-SCHEMA_DIR="${ROOT_DIR}/schemas/avro"
+SCHEMA_DIR="${ROOT_DIR}/schemas/canonical/avro"
 
 SR_URL="${SCHEMA_REGISTRY_URL:-http://localhost:8081}"
 COMPATIBILITY="${SCHEMA_COMPATIBILITY:-BACKWARD}"

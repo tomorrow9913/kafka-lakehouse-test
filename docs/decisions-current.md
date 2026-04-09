@@ -1,28 +1,37 @@
 # Sentinel Lake 결정사항 요약 (현재 기준)
 
-문서 기준일: 2026-03-04  
+문서 기준일: 2026-03-09
 본 문서는 현재 저장소에 반영된 최종 결정사항만 요약한다.
 
 ## 1) 아키텍처 기준점
 
-1. 원천 수집은 기존 Raw JSON 토픽을 유지한다.
-   - `test-process-events`
-   - `test-network-events`
-   - `test-file-events`
-2. 공식 기준 데이터는 Canonical Avro 토픽으로 정의한다.
+1. 프로덕션 권장 수집 형태는 Canonical 직행이다.
+   - producer 또는 upstream bridge가 schemaful canonical 이벤트를 직접 발행한다.
+2. Canonical 토픽이 공식 기준 데이터이다.
    - `security_proc`
    - `security_net`
    - `security_file`
-3. Raw/Canonical 이중 운영은 과도기 정책이며, 신규 저장/분석 기준은 Canonical이다.
+3. 기존 Raw JSON 토픽은 과도기/재현/리플레이 용도로 유지한다.
+   - `test-process-events`
+   - `test-network-events`
+   - `test-file-events`
+4. Raw/Canonical 이중 운영은 과도기 정책이며, 신규 저장/분석 기준은 Canonical이다.
+5. Canonical 뒤의 downstream 구조는 ingress 방식과 무관하게 동일하게 유지한다.
+   - 현재: `raw -> transform -> canonical`
+   - 목표: `producer -> canonical`
 
 ## 2) 변환/검증 계층
 
-1. Python 변환 서비스는 사용하지 않는다.
-2. Raw -> Canonical 변환은 ksqlDB persistent query로 처리한다.
+1. 프로덕션 권장 경로는 Raw 변환 계층이 아니라 Canonical 직행이다.
+2. 외부 클러스터 Raw JSON을 검증 후 로컬 Canonical 토픽으로 반영하는 브리지는 허용한다.
+   - 기준 스크립트: [/Users/mqueue/Desktop/project/sentinel-lake/scripts/python/security_direct_bridge.py](/Users/mqueue/Desktop/project/sentinel-lake/scripts/python/security_direct_bridge.py)
+   - 검증 스크립트: [/Users/mqueue/Desktop/project/sentinel-lake/scripts/verify/canonical-direct-verify.sh](/Users/mqueue/Desktop/project/sentinel-lake/scripts/verify/canonical-direct-verify.sh)
+3. Raw -> Canonical 변환용 ksqlDB persistent query는 레거시/과도기 경로로 유지한다.
    - 정의 파일: [/Users/mqueue/Desktop/project/sentinel-lake/ksql/raw-to-canonical.sql](/Users/mqueue/Desktop/project/sentinel-lake/ksql/raw-to-canonical.sql)
    - 적용 스크립트: [/Users/mqueue/Desktop/project/sentinel-lake/scripts/ksql/ksql-apply.sh](/Users/mqueue/Desktop/project/sentinel-lake/scripts/ksql/ksql-apply.sh)
-3. 구형 validation 쿼리 정리는 별도 스크립트로 수행한다.
+4. 구형 validation 쿼리 정리는 별도 스크립트로 수행한다.
    - [/Users/mqueue/Desktop/project/sentinel-lake/scripts/ksql/ksql-cleanup-legacy.sh](/Users/mqueue/Desktop/project/sentinel-lake/scripts/ksql/ksql-cleanup-legacy.sh)
+5. Raw JSON schema 파일은 producer wire contract가 아니라 transformer 입력 검증 기준으로 취급한다.
 
 ## 3) 키/식별 정책
 
@@ -42,10 +51,13 @@
 
 ## 5) 스키마/계약 정책
 
-1. Canonical 포맷은 Avro + Schema Registry를 사용한다.
-2. TopicNameStrategy 기준 subject는 토픽별 분리한다.
-3. ksql 경로에서 Canonical subject는 ksql이 등록/관리한다.
-4. 수동 스키마 등록 스크립트는 기본적으로 Canonical 등록을 skip한다.
+1. 운영에서 Canonical wire format은 한 번에 하나만 사용한다.
+2. 현재 1순위 권장안은 Avro + Schema Registry다.
+3. 테스트/평가 목적에서는 Canonical JSON Schema serializer를 병행 검증할 수 있다.
+4. Canonical 의미 모델은 하나로 유지하고, serializer 선택지만 분리한다.
+5. TopicNameStrategy 기준 subject는 토픽별 분리한다.
+6. ksql 경로에서 Canonical subject는 ksql이 등록/관리한다.
+7. 수동 스키마 등록 스크립트는 기본적으로 Canonical 등록을 skip한다.
    - [/Users/mqueue/Desktop/project/sentinel-lake/scripts/schema/schema-register-avro.sh](/Users/mqueue/Desktop/project/sentinel-lake/scripts/schema/schema-register-avro.sh)
 
 ## 6) 저장 계층 정책
@@ -72,9 +84,11 @@
 
 ## 7) 운영 실행 표준
 
-1. 전체 검증은 e2e 스크립트 기준으로 수행한다.
+1. Canonical 직행 검증은 아래 스크립트를 우선 기준으로 수행한다.
+   - [/Users/mqueue/Desktop/project/sentinel-lake/scripts/verify/canonical-direct-verify.sh](/Users/mqueue/Desktop/project/sentinel-lake/scripts/verify/canonical-direct-verify.sh)
+2. Raw 기반 과도기 검증은 e2e 스크립트로 수행한다.
    - [/Users/mqueue/Desktop/project/sentinel-lake/scripts/verify/e2e-verify.sh](/Users/mqueue/Desktop/project/sentinel-lake/scripts/verify/e2e-verify.sh)
-2. 상세 수동 절차는 runbook을 기준으로 수행한다.
+3. 상세 수동 절차는 runbook을 기준으로 수행한다.
    - [/Users/mqueue/Desktop/project/sentinel-lake/docs/runbook-reset-to-minio-verify.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/runbook-reset-to-minio-verify.md)
 
 ## 8) 관련 기준 문서
@@ -82,7 +96,7 @@
 1. 아키텍처 최종본:
    - [/Users/mqueue/Desktop/project/sentinel-lake/docs/architecture-final.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/architecture-final.md)
 2. ADR:
-   - [/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0002-raw-to-canonical-avro-migration.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0002-raw-to-canonical-avro-migration.md)
+   - [/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0004-producer-direct-canonical-and-external-bridge.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0004-producer-direct-canonical-and-external-bridge.md)
    - [/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0003-customer-aware-prefix-layout.md](/Users/mqueue/Desktop/project/sentinel-lake/docs/ADR/0003-customer-aware-prefix-layout.md)
 
 ## 9) 2026-03-04 Iceberg/MinIO 운영 이슈 해결 기록
@@ -107,7 +121,7 @@
 
 1. Kafka UI의 `fallback serde was used` 경고는 디코딩 폴백 경고다.
 2. Raw 토픽(`test-*`)에서 발생 시 일반적으로 허용 가능하다.
-3. Canonical Avro 토픽(`security_*`)에서 지속 발생 시 Registry/Serde 설정 점검이 필요하다.
+3. Canonical 토픽(`security_*`)에서 지속 발생 시 선택된 wire format의 Registry/Serde 설정 점검이 필요하다.
 
 ## 11) Preview 불가 파일 관련 기준
 
